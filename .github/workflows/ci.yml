@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Build
+        run: dotnet build src/Lab.Cli
+
+      - name: Test
+        run: dotnet test tests/Lab.Tests
+
+      - name: Validate labs
+        run: |
+          dotnet run --project src/Lab.Cli -- validate labs/web-lab.yaml
+          dotnet run --project src/Lab.Cli -- validate labs/network-lab.yaml
