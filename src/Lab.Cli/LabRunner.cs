@@ -2,7 +2,7 @@
 
 namespace Lab.Cli;
 
-// Lab'ı Docker üzerinde kuran ve kaldıran sınıf
+// Lab'ı Docker üzerinde kuran, sıfırlayan, kaldıran ve durumunu gösteren sınıf
 public static class LabRunner
 {
     // Docker'daki isimler: <lab>-<ağ> ve <lab>-<makine>
@@ -101,6 +101,46 @@ public static class LabRunner
         Console.WriteLine($"  {aglar.Count} ağ silindi");
 
         Console.WriteLine("Lab kaldırıldı.");
+    }
+
+    // Temiz hâl = her şeyi sil, tariften baştan kur
+    public static void Reset(LabDefinition lab)
+    {
+        Down(lab);
+        Console.WriteLine();
+        Up(lab);
+    }
+
+    public static void Status(LabDefinition lab)
+    {
+        Console.WriteLine($"'{lab.Name}' durumu:");
+        Console.WriteLine();
+        Console.WriteLine($"  {"MAKINE",-12} {"DURUM",-10} {"IP",-16} PORTLAR");
+
+        foreach (var m in lab.Machines)
+        {
+            string ad = MakineAdi(lab, m);
+
+            // Durum ve IP'leri tek seferde al: "running|172.18.0.2 "
+            var (kod, cikti, _) = DockerCli.Run(
+                "container", "inspect", "-f",
+                "{{.State.Status}}|{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}",
+                ad);
+
+            string durum = "yok";
+            string ip = "-";
+
+            if (kod == 0)
+            {
+                var parca = cikti.Split('|');
+                durum = parca[0];
+                if (parca.Length > 1 && !string.IsNullOrWhiteSpace(parca[1]))
+                    ip = parca[1].Trim();
+            }
+
+            string portlar = m.Ports.Count > 0 ? string.Join(", ", m.Ports) : "-";
+            Console.WriteLine($"  {m.Name,-12} {durum,-10} {ip,-16} {portlar}");
+        }
     }
 
     // Komutu çalıştırır, başarısız olursa hata fırlatır

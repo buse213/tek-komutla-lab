@@ -31,12 +31,20 @@ try
             }
 
         case "reset":
-            Console.WriteLine("Lab temiz hâline döndürülüyor... (henüz hazır değil)");
-            break;
+            {
+                var lab = TarifYukle(args);
+                if (lab == null || !DockerHazirMi()) return 1;
+                LabRunner.Reset(lab);
+                break;
+            }
 
         case "status":
-            Console.WriteLine("Lab durumu gösteriliyor... (henüz hazır değil)");
-            break;
+            {
+                var lab = TarifYukle(args);
+                if (lab == null || !DockerHazirMi()) return 1;
+                LabRunner.Status(lab);
+                break;
+            }
 
         case "validate":
             {
