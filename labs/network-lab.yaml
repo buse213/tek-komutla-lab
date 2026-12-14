@@ -1,0 +1,19 @@
+name: network-lab
+
+networks:
+  - name: dmz
+  - name: internal
+
+machines:
+  - name: attacker
+    image: kalilinux/kali-rolling
+    networks: [dmz]
+
+  - name: web
+    image: nginx:alpine
+    networks: [dmz, internal]
+    ports: ["8081:80"]
+
+  - name: cache
+    image: redis:alpine
+    networks: [internal]
