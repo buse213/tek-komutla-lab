@@ -1,4 +1,5 @@
-﻿using Lab.Cli.Models;
+﻿using System.Text.RegularExpressions;
+using Lab.Cli.Models;
 using YamlDotNet.Serialization;
 using YamlDotNet.Serialization.NamingConventions;
 
@@ -6,6 +7,10 @@ namespace Lab.Cli;
 
 public static class LabLoader
 {
+    // Docker isimleri için güvenli karakterler: harf, rakam, - _ .
+    // İlk karakter harf ya da rakam olmalı
+    static readonly Regex GecerliAd = new("^[a-zA-Z0-9][a-zA-Z0-9_.-]*$");
+
     // YAML dosyasını okuyup LabDefinition nesnesine çevirir
     public static LabDefinition Load(string path)
     {
@@ -39,9 +44,19 @@ public static class LabLoader
 
         if (string.IsNullOrWhiteSpace(lab.Name))
             hatalar.Add("Lab'ın bir adı (name) olmalı.");
+        else
+            AdKontrol(lab.Name, "Lab", hatalar);
 
         if (lab.Machines.Count == 0)
             hatalar.Add("En az bir makine (machines) tanımlanmalı.");
+
+        foreach (var ag in lab.Networks)
+        {
+            if (string.IsNullOrWhiteSpace(ag.Name))
+                hatalar.Add("Adı (name) olmayan bir ağ var.");
+            else
+                AdKontrol(ag.Name, "Ağ", hatalar);
+        }
 
         var agAdlari = lab.Networks.Select(n => n.Name).ToHashSet();
         var makineAdlari = new HashSet<string>();
@@ -53,6 +68,8 @@ public static class LabLoader
                 hatalar.Add("Adı (name) olmayan bir makine var.");
                 continue;
             }
+
+            AdKontrol(m.Name, "Makine", hatalar);
 
             if (!makineAdlari.Add(m.Name))
                 hatalar.Add($"'{m.Name}' adı birden fazla makinede kullanılmış.");
@@ -75,5 +92,12 @@ public static class LabLoader
         }
 
         return hatalar;
+    }
+
+    // Adda Docker'ın kabul etmeyeceği karakter (boşluk, Türkçe harf vb.) var mı?
+    static void AdKontrol(string ad, string tur, List<string> hatalar)
+    {
+        if (!GecerliAd.IsMatch(ad))
+            hatalar.Add($"{tur} adı '{ad}' geçersiz: sadece İngilizce harf, rakam, '-', '_' ve '.' kullanılabilir.");
     }
 }

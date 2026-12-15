@@ -6,14 +6,6 @@ namespace Lab.Tests;
 
 public class LabLoaderTests
 {
-    // Testler için geçici bir YAML dosyası oluşturur
-    static string GeciciYaml(string icerik)
-    {
-        string yol = Path.GetTempFileName();
-        File.WriteAllText(yol, icerik);
-        return yol;
-    }
-
     // Testler için geçerli, küçük bir lab tarifi
     static LabDefinition OrnekLab() => new()
     {
@@ -29,24 +21,32 @@ public class LabLoaderTests
     [Fact]
     public void Load_GecerliYaml_DogruOkunur()
     {
-        string yol = GeciciYaml("""
-            name: deneme
-            networks:
-              - name: dmz
-            machines:
-              - name: web
-                image: nginx:alpine
-                networks: [dmz]
-                ports: ["8080:80"]
-            """);
+        string yol = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(yol, """
+                name: deneme
+                networks:
+                  - name: dmz
+                machines:
+                  - name: web
+                    image: nginx:alpine
+                    networks: [dmz]
+                    ports: ["8080:80"]
+                """);
 
-        var lab = LabLoader.Load(yol);
+            var lab = LabLoader.Load(yol);
 
-        Assert.Equal("deneme", lab.Name);
-        Assert.Single(lab.Networks);
-        Assert.Single(lab.Machines);
-        Assert.Equal("nginx:alpine", lab.Machines[0].Image);
-        Assert.Equal("8080:80", lab.Machines[0].Ports[0]);
+            Assert.Equal("deneme", lab.Name);
+            Assert.Single(lab.Networks);
+            Assert.Single(lab.Machines);
+            Assert.Equal("nginx:alpine", lab.Machines[0].Image);
+            Assert.Equal("8080:80", lab.Machines[0].Ports[0]);
+        }
+        finally
+        {
+            File.Delete(yol); // geçici dosyayı temizle
+        }
     }
 
     [Fact]
@@ -103,6 +103,21 @@ public class LabLoaderTests
         var hatalar = LabLoader.Validate(lab);
 
         Assert.Contains(hatalar, h => h.Contains("En az bir makine"));
+    }
+
+    // Docker'ın kabul etmeyeceği adlar yakalanmalı
+    [Theory]
+    [InlineData("web lab")]     // boşluk
+    [InlineData("saldırgan")]   // Türkçe karakter
+    [InlineData("-abc")]        // tire ile başlıyor
+    public void Validate_GecersizMakineAdi_HataVerir(string ad)
+    {
+        var lab = OrnekLab();
+        lab.Machines[0].Name = ad;
+
+        var hatalar = LabLoader.Validate(lab);
+
+        Assert.Contains(hatalar, h => h.Contains("geçersiz") && h.Contains(ad));
     }
 
     // Repodaki hazır lab'ların hepsi geçerli olmalı
