@@ -62,7 +62,13 @@ machines:
 | `machines[].networks` | Makinenin bağlı olduğu ağlar. Birden fazla olabilir. |
 | `machines[].ports` | `"bilgisayar:makine"` port yönlendirmesi. |
 
-Aynı ağdaki makineler birbirine **adıyla** ulaşabilir (örneğin `ping target`).
+Lab, ağ ve makine adlarında sadece İngilizce harf, rakam, `-`, `_` ve `.` kullanılabilir.
+
+Aynı ağdaki makineler birbirine **adıyla** ulaşabilir. Örneğin saldırgan makinesinden hedefin adresini görmek için:
+
+```
+docker exec web-lab-attacker getent hosts target
+```
 
 ## Hazır lab'lar
 
@@ -82,6 +88,8 @@ labs/*.yaml  →  LabLoader (okur + doğrular)  →  LabRunner  →  DockerCli  
 - `up` tekrar çalıştırılabilir. Zaten var olan ağ ve makineler atlanır.
 
 ## Geliştirme
+
+Visual Studio ile açmak için repo kökündeki `TekKomutlaLab.sln` dosyasını kullan.
 
 ```
 dotnet run --project src\Lab.Cli -- up labs\web-lab.yaml
